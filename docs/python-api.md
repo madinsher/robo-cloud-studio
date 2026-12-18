@@ -1,13 +1,19 @@
 # Python API (RoboDK drop-in)
 
-`studio/python/robodk` is a `robodk` package with `robolink` and `robomath` modules that talk to a running
-VerticalBot Studio server over WebSocket. Put `studio/python` first on `PYTHONPATH` and existing RoboDK scripts
-run against the studio (in the browser when a tab is connected, headless otherwise).
+Robo Cloud Studio supports running Python control scripts in three modes:
+
+1. **In-browser via Pyodide** (`src/api/runner_pyodide.ts`) — executes station Python programs (`ITEM_TYPE_PROGRAM_PYTHON`)
+   and RoboDK Python post processors directly in the browser with no server required.
+2. **Server-side CPython** (`src/api/runner_cpython.ts`) — executes station Python programs on the local Node server's
+   Python interpreter with full filesystem and third-party package access.
+3. **External Python client (RoboDK drop-in)** — `python/robodk` provides `robodk.robolink` and `robodk.robomath`
+   modules that talk to the running studio server over WebSocket. Put `python/` first on `PYTHONPATH` and existing
+   RoboDK scripts run against the studio (live in the browser when a tab is connected, headless otherwise).
 
 ```bash
-cd studio && npm run server                         # ws://localhost:20500
+npm run server                                   # ws://localhost:20500
 # open http://localhost:5173/?server=ws://localhost:20500 to see API calls live (optional)
-PYTHONPATH=studio/python python my_robodk_script.py
+PYTHONPATH=python python python/examples/hello_studio.py
 ```
 
 Environment: `STUDIO_URL=ws://host:20500` overrides the default (`Robolink(robodk_ip, port)` arguments are honoured).

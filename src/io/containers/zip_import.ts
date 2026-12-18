@@ -15,6 +15,7 @@ import { AssetStore } from '../../scene/assets';
 import { Folder, SceneObject, Item } from '../../core/items/item';
 import { identity, fromArray, Mat4, transl, multiply } from '../../core/math/pose';
 import { parseOBJ } from '../mesh/obj';
+import { isNativeVcmx, importVcmx } from './vcmx';
 
 export interface ZipImportReport {
   entries: string[];
@@ -23,7 +24,11 @@ export interface ZipImportReport {
   /** Names discovered in metadata files. */
   names: string[];
   /** Joint / axis definitions found (VC "Joint"/"Axis" nodes). */
-  joints: Array<{ name: string; type?: string; axis?: string; min?: number; max?: number }>;
+  joints: Array<{ name: string; type?: string; axis?: string; min?: number; max?: number; value?: number }>;
+  /** Robots reconstructed from the archive (e.g. Visual Components / KUKA.Sim). */
+  robots?: string[];
+  /** Total triangle count when available. */
+  triangles?: number;
   notes: string[];
   format: 'visual-components' | 'kuka-sim' | 'zip';
 }
@@ -67,6 +72,10 @@ function detectUnits(text: string): number {
 export async function importZipContainer(data: ArrayBuffer | Uint8Array, name: string, assets: AssetStore): Promise<{ folder: Folder; report: ZipImportReport }> {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   const files = unzipSync(bytes);
+  // Native Visual Components / KUKA.Sim Pro layout or component (VCMD layout.rsc / component.rsc)
+  if (isNativeVcmx(files)) {
+    return importVcmx(files, name, assets);
+  }
   const entries = Object.keys(files);
   const lower = name.toLowerCase();
   const isVC = /\.vcmx?$/.test(lower) || entries.some((e) => /\.vcmx?$|component\.rsc|vcmx\.xml/i.test(e));

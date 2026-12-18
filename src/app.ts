@@ -1250,12 +1250,41 @@ export class App {
             this.select(o);
           });
           this.log(`Imported NC program ${name}: ${st.cuts} cuts (${(st.cutLength / 1000).toFixed(2)} m), ${st.rapids} rapids${st.extruding ? `, ${(st.extruding / 1000).toFixed(2)} m extruding (3D print)` : ''}${st.tools.length ? `, tools ${st.tools.join(',')}` : ''}, feeds ${st.feeds.slice(0, 4).join('/')} mm/min (${g.units}). Use Robot > Robot machining (NC) to program it.`);
+        } else if (ext === '3ds') {
+          const { parse3DS } = await import('./io/mesh/3ds');
+          const mesh = parse3DS(await f.arrayBuffer(), 1);
+          this.assets.registerMesh(name, mesh, name.replace(/\.3ds$/i, ''));
+          this.cmd(() => {
+            const o = new SceneObject(name.replace(/\.3ds$/i, ''));
+            o.geometry = [{ mesh: name, origin: Array.from(identity()) }];
+            if (mesh.triangles) o.bbox = { min: mesh.min, max: mesh.max };
+            this.station.addChild(o);
+            this.select(o);
+          });
+          this.log(`Imported 3DS mesh ${name} (${mesh.triangles} triangles)`);
         } else if (['zip', 'vcmx', 'vcm', 'vcax', 'rdkp'].includes(ext)) {
-          // Visual Components / KUKA.Sim components and layouts, RoboDK packages, generic zips: best-effort container import
+          // Visual Components / KUKA.Sim components and layouts (native VCMD + 3DS), RoboDK packages, generic zips
           const { importZipContainer } = await import('./io/containers/zip_import');
           const { folder, report } = await importZipContainer(await f.arrayBuffer(), name, this.assets);
-          this.cmd(() => { this.station.addChild(folder); this.select(folder); });
-          this.log(`${report.format === 'zip' ? 'Archive' : report.format === 'kuka-sim' ? 'KUKA.Sim' : 'Visual Components'} ${name}: ${report.meshes.length} meshes, ${report.metadata.length} metadata files, ${report.joints.length} joints${report.names.length ? `; names: ${report.names.slice(0, 6).join(', ')}` : ''}`, report.meshes.length ? 'info' : 'warn');
+          let firstRobot: Robot | undefined;
+          const findRobot = (it: Item): Robot | undefined => {
+            if (it instanceof Robot) return it;
+            for (const c of it.children) { const r = findRobot(c); if (r) return r; }
+            return undefined;
+          };
+          this.cmd(() => {
+            this.station.addChild(folder);
+            firstRobot = findRobot(folder);
+            if (firstRobot) { this.select(firstRobot); this.setActiveRobot(firstRobot); }
+            else this.select(folder);
+          });
+          const label = report.format === 'zip' ? 'Archive' : report.format === 'kuka-sim' ? 'KUKA.Sim' : 'Visual Components';
+          const parts = [`${report.meshes.length} meshes`];
+          if (report.triangles) parts.push(`${report.triangles.toLocaleString()} triangles`);
+          if (report.robots?.length) parts.push(`${report.robots.length} robots`);
+          if (report.joints.length) parts.push(`${report.joints.length} joints`);
+          if (report.metadata.length) parts.push(`${report.metadata.length} metadata`);
+          this.log(`${label} ${name}: ${parts.join(', ')}${report.names.length ? `; items: ${report.names.slice(0, 6).join(', ')}` : ''}`, report.meshes.length ? 'info' : 'warn');
           for (const n of report.notes) this.log(n, 'warn');
         } else if (['png', 'jpg'].includes(ext)) {
           this.log(`${ext.toUpperCase()} files are not importable as geometry`, 'warn');

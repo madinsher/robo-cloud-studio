@@ -81,15 +81,23 @@ Details and test evidence: [ros.md](ros.md).
 
 ## Visual Components / KUKA.Sim Pro
 
-Visual Components (and KUKA.Sim, which is built on it) store components as `.vcmx` and layouts as `.vcm` zip
-archives whose behaviours and geometry live in proprietary binary resources (`.rsc`) and Python scripts bound to
-the VC API. There is no public specification, so:
+Visual Components (and KUKA.Sim Pro, which is built on it) store layouts as `.vcmx` and components as `.vcm` zip
+archives containing a VCMD text scene graph (`layout.rsc` / `component.rsc`), embedded `component.vcm` archives
+indexed by `VcId`, and binary Autodesk `.3ds` geometry streams (`geo-*` and `vcid:<uuid>#<entry>`):
 
-- **Import (best effort)** — drop a `.vcmx` / `.vcm` / `.zip`: every standard mesh inside (STL/OBJ/DAE/glTF) is
-  loaded; XML/JSON metadata is scanned for component names, node transforms (matrices or positions next to the
-  mesh name) and joint/axis definitions (name, type, axis, limits), which are reported in the log so the
-  mechanism can be rebuilt with `Tools › Mechanism builder`. Binary `.rsc` geometry cannot be read — export the
-  component's geometry from VC/KUKA.Sim (*File › Export › Geometry* as STL/glTF) and drop that instead.
+- **Native import (`src/io/containers/vcmx.ts`, `src/io/mesh/3ds.ts`)** — drop a `.vcmx`, `.vcm`, or standalone
+  `.3ds` file:
+  - the streaming VCMD parser reads `layout.rsc` / `component.rsc`, evaluates transform expressions (`Tx/Ty/Tz`,
+    `Rx/Ry/Rz`, `Sx/Sy/Sz`, `Kinematics::*` parameters), and handles `rGeoFeature`, `rTransformFeature`,
+    `rSwitchFeature`, and primitive features (`rPrimitiveBoxFeature`, `rPrimitiveCylinderFeature`,
+    `rPrimitiveSphereFeature`);
+  - embedded `component.vcm` sub-archives are unpacked and indexed by `VcId`, and all `.3ds` binary meshes (including
+    diffuse colours and opacity) are decoded and shared through `AssetStore`;
+  - articulated robots (`rSimRobotController` + `rKinArticulated2` + `rSimLink` + `Dof` with `AxisType`, joint limits,
+    home values, offsets and mounted tools) are reconstructed as native studio `Robot` items with full FK/IK and
+    `MoveJ`/`MoveL` simulation (verified on real KUKA.Sim multi-robot welding cells);
+  - proprietary `rPythonScript` (`vcScript`) behaviours are not executed; plain `.zip` archives without VCMD fall back
+    to standard mesh + XML/JSON metadata scanning (`src/io/containers/zip_import.ts`).
 - **Concepts** — VC-style process modelling exists natively: process components (feeders, conveyors, buffers,
   processes, sinks, `src/vc/component.ts`), signals/threads in programs, mobile robots and fleets
   (`src/mobile`, `src/fleet`), KPIs. KUKA robots come from the online library (`kuka_experimental` URDFs) and

@@ -88,6 +88,22 @@ PROTO Thing [
     expect(resolveUrl('../../../assets/m.stl', 'ws/src/pkg/protos/UTP_G.proto')).toBe('ws/assets/m.stl');
     expect(resolveUrl('webots://projects/x.proto', 'a/b.wbt')).toBe('webots://projects/x.proto');
   });
+
+  it('parses Webots saved-simulation hidden fields inside PROTO instances', () => {
+    const w = parseWorld(`#VRML_SIM R2025a utf8
+E-puck {
+  hidden position_0_0 1426.56
+  hidden linearVelocity_0 -0.01 0.02 0
+  hidden rotation_1 0 -1 0 5.99
+  translation 0.1 -0.2 0
+  controller "line_follower"
+}
+`, 'worlds/saved.wbt');
+    expect(w.nodes.length).toBe(1);
+    expect(w.nodes[0].type).toBe('E-puck');
+    expect(w.nodes[0].fields.translation).toEqual({ k: 'num', v: [0.1, -0.2, 0] });
+    expect(w.nodes[0].fields.controller).toEqual({ k: 'str', v: ['line_follower'] });
+  });
 });
 
 describe('JavaScript template engine', () => {

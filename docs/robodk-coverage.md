@@ -98,7 +98,8 @@ robots replace their DH tables instead).
 |---|---|---|
 | Blender | ✅ | animated glTF export of program simulations (keyframes per link/tool/object), static glTF, URDF package for Phobos; glTF/GLB, COLLADA, OBJ, STL import |
 | ROS / ROS 2 | ✅ | URDF/xacro import (+ online package meshes), URDF package export, ROS 2 post, rosbridge client, ROS 2 driver |
-| Visual Components / KUKA.Sim Pro | 🟡 | best-effort `.vcmx`/`.vcm` import (standard meshes + metadata: names, transforms, joints); VC-style process components, signals, fleets natively; glTF/URDF as exchange formats; binary `.rsc` behaviours are proprietary |
+| Visual Components / KUKA.Sim Pro | ✅ | native `.vcmx`/`.vcm` import (VCMD `layout.rsc`/`component.rsc`, embedded `component.vcm` by `VcId`, binary `.3ds` meshes with materials, articulated robot reconstruction with FK/IK & simulation) + standalone `.3ds`; VC-style process components, signals, fleets natively; proprietary `rPythonScript` behaviours are not executed |
+| Webots | ✅ | native `.wbt`/`.proto` import (incl. saved-simulation `hidden` fields, JS template PROTOs, PBR materials, boundingObject colliders, mobile & manipulator decomposition); external `from controller import Robot` scripts are not emulated directly |
 | KUKA (OfficeLite / WorkVisual / Fleet) | ✅ | KRC4/KRC5 KRL posts, KUKA KVP driver, kuka_experimental robots with meshes; KUKA Fleet / KMP via **VDA 5050** (master and AGV-twin bridge, `docs/fleet-vda5050.md`) |
 | Navigation & SLAM stack selection and simulation (Nav2, slam_toolbox, Cartographer, LIO-SAM, FAST-LIO, ORB-SLAM3, OpenVINS, VINS-Fusion, RTAB-Map, RTK/INS, UWB, tape/QR/reflectors) | ✅ | recommender per platform/environment/sensors, localization error models in the world simulation, ROS 2 package export |
 | AGV / AMR fleets (MiR, SEW, Jungheinrich, Omron, Open-RMF) | ✅ | VDA 5050 v2 over MQTT: orders, instant actions, state/connection/visualization/factsheet; digital-twin bridge for testing masters |

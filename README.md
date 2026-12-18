@@ -1,15 +1,14 @@
-# VerticalBot Studio
+# Robo Cloud Studio (VerticalBot Studio)
 
 Browser-native robot simulation, offline programming and perception / navigation engineering platform in the
-class of **RoboDK** and **Visual Components**, extended to **mobile robotics, fleet management and agricultural
-robotics** (orchards, vineyards, greenhouses, field crops and the surrounding logistics). No install: it runs in
-the browser; a small Node server adds the RoboDK-compatible API, robot drivers, VDA 5050, vision inference and
-headless batch use.
+class of **RoboDK**, **Visual Components / KUKA.Sim Pro** and **Webots**, extended to **mobile robotics, fleet
+management and agricultural robotics** (orchards, vineyards, greenhouses, field crops and the surrounding logistics).
+No install: it runs in the browser; a small Node server adds the RoboDK-compatible API, CPython script runner,
+robot drivers, VDA 5050, vision inference and headless batch use.
 
-Part of the `vertical_bot_ros` repository — the ROS 2 packages in the repo root (vertical robot, palletizer) can be
-imported directly (URDF/xacro + STL) and driven through the ROS 2 post processor or the rosbridge connection.
+Repository: **https://github.com/madinsher/robo-cloud-studio**
 
-Documentation: **https://vertical-bot-ros.readthedocs.io** (built from `../docs/`). Roadmap and status: `TODO.md`.
+Documentation: **https://robo-cloud-studio.readthedocs.io** (built from `docs/`). Roadmap and status: `TODO.md`.
 
 ## Group control (multi-robot systems)
 
@@ -26,7 +25,7 @@ safety, grid MAPF, warehouse) run on the station robots (**Run on fleet**) throu
 |---|---|---|
 | **Industrial OLP (RoboDK class)** | station tree, FK equal to RoboDK SolveFK for every Library robot (joint senses, base/flange offsets, Fanuc/Comau couplings, deltas, 7-axis), closed-form IK (spherical-wrist / UR-type 6R, delta) with RoboDK configuration flags plus a DLS fallback, synchronised external axes (rails, gantries, turntables; docs/kinematics.md), 22 built-in + **91 online robots** (ROS-Industrial / vendor URDFs), MoveJ/L/C programs with IO / events / threads, station runtime (concurrent programs on one clock, run-time waits / IF, script calls, play to the first error) and RoboDK motion semantics (blending at constant path speed, MoveJ IK on the pose, frame-relative targets, joint limits, RoboDK's wrist-singularity and Comau J3 rules; RoboDK's own `Item.Update()` cycle-time model — every Library program RoboDK rates valid within ±10 %, joints at every move end within 0.5°, all 57 Library stations checked against RoboDK 5.9.4 run program by program: docs/simulation.md, docs/robodk-library-sim.md), collision checking with link meshes and the RoboDK collision map, singularity diagnostics, **post processors equal to RoboDK's own posts token for token (27 RoboDK posts, 153 ground-truth cases incl. 45 Library programs and joint targets; docs/posts.md); station → code equal to RoboDK 5.9.4's MakeProgram for 91 of 167 Library program files (programs of other robots / mechanisms called only, frames / tools as RoboDK sends them, joint targets, RoboDK configuration flags; the rest: IK branch details, Fanuc R30iA, Motoman pulses, machining-regenerated programs) + RoboDK's original posts run on the studio server (compiled ones) or in the browser (source posts, Pyodide)** — with `?server=` they are listed in the Export dialog, and an API client's `MakeProgram` can use them (the native KUKA_KRC2 post through the official `robodk` package equals RoboDK's own output, e2e), control flow in vendor syntax, a ROS 2 package post (FollowJointTrajectory, colcon-built in the tests), program importers (KRL .src/.dat, RAPID, LS, URScript, RoboDK CSV, G-code, APT / CL data), calibration (TCP, frames, DH identification, ISO 9283, ballbar), machining (curve / point follow, NC → milling / cutting / 3D printing), mechanism builder, spray simulation | Basic Guide, Robots, Programming |
 | **RoboDK interoperability** | RoboDK-compatible API (JS console, Python `robodk` drop-in with the official constants/signatures and legacy `from robolink import *`, the **official RoboDK clients unmodified over RoboDK's binary protocol**, C#/C++/MATLAB, WS/TCP server on 20500/20501 relayed to the browser; station Python programs run on CPython (server) or Pyodide in the browser (real Pyodide e2e on Library stations 01.a / 06.a / 07.a); `docs/api.md`), native `.rdk/.robot/.tool/.sld` reader checked against RoboDK 5.9.4 itself on all 96 Library files (tree, poses, robot FK < 0.001 mm, targets, programs by item reference, Python programs, curves, collision map; `docs/robodk-library-compat.md`), optional re-save through a headless RoboDK behind the server, export of a station as a RoboDK API script | Interop › RoboDK, Reference › RoboDK coverage |
-| **Process simulation (Visual Components class)** | feeders, conveyors, machines with failures, buffers, sinks; signals, threads, world clock, KPIs; best-effort `.vcmx` import | Process components |
+| **Process simulation & Visual Components / KUKA.Sim Pro** | feeders, conveyors, machines with failures, buffers, sinks; signals, threads, world clock, KPIs; **native `.vcmx`/`.vcm` importer** (`src/io/containers/vcmx.ts`: VCMD `layout.rsc`/`component.rsc`, embedded `component.vcm` by `VcId`, binary `.3ds` meshes with materials/colours, articulated robot reconstruction from `rSimRobotController`/`rKinArticulated2`/`rSimLink`/`Dof` with FK/IK & `MoveJ`/`MoveL` simulation) and standalone `.3ds` import | [Interoperability](docs/interop.md), [File formats](docs/file-formats.md) |
 | **Mobile robots & fleets** | drive models differential / tracked (slip) / omni / legged / Ackermann bicycle (steering limits, reverse) / aerial; footprint-aware grid A*, Hybrid A* + Reeds–Shepp for car-like robots, headland turns sized to R_min, precise docking, `Navigate` / `Follow path` program instructions that really drive the base; fleet manager (nearest / auction / Hungarian / CBBA / contract-net / MuRKA allocation, per-robot FSM controllers, the navigation method of a robot's stack selects planner and controller (Smac Hybrid + RPP, NavFn, fixed routes, rails), alley and lane reservations, wait-and-yield deadlock resolution — measured: no robot–robot or robot–tree contact in the orchard demo —, no-go and speed zones, charging, depot reconfiguration of modular equipment, persisted mid-mission state, KPIs), **VDA 5050 v2** master and AGV-twin bridge over MQTT | Mobile robots, Fleet, VDA 5050 |
 | **Navigation & SLAM stack** | catalogue of 21 localization methods (2D / 3D LiDAR SLAM, LIO, visual SLAM, VIO, RTK / INS, UWB, tape / QR / reflectors / rail, hybrids, dead reckoning) and 7 navigation methods with a recommender per platform / environment / sensors; localization error simulation (drift, outages under canopy, loop closures, scale drift, tracking loss) that drives the controller; 2D LiDAR and SLAM-map view; **Nav2 + SLAM + EKF ROS 2 package export** | Mobile › Navigation & SLAM stack |
 | **Machine-vision stack (СТЗ)** | catalogue of 15 sensors (mono, stereo, RGB-D, ToF, 3D LiDAR, thermal, multispectral, event), 10 compute targets, 45 models (YOLOv8/10/11, RT-DETR, YOLO-World, Grounding DINO, YOLO-seg, FastSAM, SAM 2, Mask2Former, CLIP, ByteTrack / BoT-SORT / OC-SORT, YOLO-pose, FoundationPose / MegaPose / DOPE, Depth Anything, RAFT-Stereo, PCL / Patchwork++ / PointPillars / PointNet++, GraspNet, Florence-2 / PaliGemma / Qwen2.5-VL / LLaVA, OpenVLA / π0 / Octo / GR00T / ACT) with a recommender; the **pipeline runs on the station's cameras** with one camera model (RoboDK vertical / Webots horizontal FOV) and pixel-true renders (WebGL or software: metric depth + instance IDs, so robots, meshes and same-class parts occlude): ground truth with model statistics, or real models through **ONNX Runtime Web** (bundled WASM), an inference server, an **OpenAI-compatible VLM**, a **VLA policy server** or ROS 2 `vision_msgs` / `yolo_msgs` (explicit errors when not configured); tracking, 3D localisation from the depth image (face, yaw, truncation-aware centre), grasp / approach targets checked by IK + collision, `VisionDetect("<camera>")` in robot programs (`VISION_FOUND` for IF), RoboDK `Cam2D_*` (PNG / grey32 snapshots), hand-eye calibration, YOLO / COCO dataset export, point clouds (PCD / PLY, ground, clusters, crop rows, canopy metrics), ROS 2 camera streams (Image, CameraInfo, 32FC1 depth, TF) and perception package export (docs/vision.md) | Programming › Machine vision stack |
@@ -48,6 +47,7 @@ npm run test:e2e     # browser end-to-end (after npm run build; system Chrome; R
 npm run scenarios    # 54 demo scenarios → docs/scenario-results.md
 npm run build        # static build in dist/
 npm run server       # RoboDK-compatible API server: ws/http :20500, tcp :20501 (+ drivers, VDA 5050, /vision/infer)
+npm run pack:student # self-contained student bundle in release/robo-cloud-studio-student.zip
 ```
 
 Typical first session: *Help › Quick start* or the documentation tutorial (`?demo=tutorial`). To see the stacks:
@@ -84,9 +84,9 @@ Details, message layouts and example nodes (`python/examples/`): documentation p
 
 ## Layout
 
-```
-studio/
+robo-cloud-studio/
   src/core        pose math, item tree, kinematics (FK/IK/DH), motion, program simulator, collision, calibration, robot library
+  src/io          station file, URDF/xacro, meshes (STL/OBJ/DAE/glTF/STEP/3DS), RoboDK (.rdk), Visual Components (.vcmx/.vcm), Webots (.wbt/.proto), program
   src/io          station file, URDF/xacro, meshes (STL/OBJ/DAE/glTF/STEP), RoboDK (.rdk, targets, scripts), programs, containers, exports
   src/posts       post processors (RoboDK-equivalent KUKA, ABB, Fanuc, UR/URP, Motoman, Stäubli, Kawasaki, Comau, Denso, Epson, Nachi, Mitsubishi, Doosan, Techman, Dobot, HCR, JAKA, AUBO, Mecademic, CSV; JSON, RoboDK API, ROS 2 package; native RoboDK posts via the server, source posts in Pyodide)
   src/vc          Visual-Components-style process components and simulator
@@ -117,6 +117,12 @@ studio/
   Comau parallelogram rods / delta rods / 4-bar gripper links are static — counterbalances of KUKA / ABB / Fanuc arms
   follow J2 like RoboDK —, camera and notes contents). Files from other RoboDK
   versions can be re-saved by a RoboDK installed behind the server (`POST /convert/rdk`, `python/rdk2vbs.py`).
+- Visual Components / KUKA.Sim Pro `.vcmx` / `.vcm` layouts and components are decoded natively (VCMD `layout.rsc` /
+  `component.rsc`, embedded `component.vcm` archives, `.3ds` meshes with materials, and articulated robot kinematics);
+  proprietary `rPythonScript` (`vcScript`) behaviours are not executed.
+- Webots `.wbt` / `.proto` worlds import natively (including `hidden` fields from saved simulations); external Webots
+  Python controllers (`from controller import Robot`) are not emulated directly — use the studio's Python runners
+  (Pyodide / CPython / RoboDK drop-in API) or built-in program/mobile controllers.
 - Navigation and vision **simulations model statistics** (drift, outages, loss of tracking; recall vs. object size,
   false positives, box jitter, attribute confusion, sensor depth error), not physics or appearance (vision geometry —
   depth, masks, occlusion — is rendered pixel-true; images are flat-shaded, not photorealistic). They compare
@@ -124,9 +130,7 @@ studio/
   are verified at the protocol level with mock servers and an embedded broker, not against live services.
 - Collision checking is triangle-exact (BVH) for meshes when the station's assets are loaded and uses primitives / capsules otherwise; RoboDK's own collision results on the Library are not reproduced yet (docs/simulation.md).
 - ROS 2 integration is via rosbridge websocket; native DDS is out of scope for a browser.
-- The studio server runs code for its clients (station Python programs, RoboDK posts, the whole RoboDK API). It
-  listens on 127.0.0.1 only (`STUDIO_HOST=0.0.0.0` opts in to other hosts, like RoboDK's "allow remote API
-  connections"), serves browser pages only from local origins (`STUDIO_ALLOWED_ORIGINS` adds others; foreign web pages
+- The studio rves browser pages only from local origins (`STUDIO_ALLOWED_ORIGINS` adds others; foreign web pages
   get 403, WebSocket upgrades included), checks the Host header against DNS rebinding and takes an optional shared
   secret `STUDIO_TOKEN` (docs/api.md). Never expose it to an untrusted network.
 

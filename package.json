@@ -18,7 +18,8 @@
     "test:coverage": "vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/unit-results.json",
     "test:e2e": "vitest run -c vitest.e2e.config.ts",
     "test:all": "npm run build && npm run test:coverage && npm run test:e2e && npm run scenarios && node scripts/test-report.mjs",
-    "test:report": "node scripts/test-report.mjs"
+    "test:report": "node scripts/test-report.mjs",
+    "pack:student": "npm run build && npm run build:server && node scripts/pack-student.mjs"
   },
   "dependencies": {
     "mqtt": "^5.15.2",

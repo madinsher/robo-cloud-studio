@@ -20,7 +20,8 @@ Every import returns a `report` (one line per approximation or unsupported featu
 
 * Lexer/parser: `#VRML_SIM` header, comments, strings with escapes, `EXTERNPROTO` / `IMPORTABLE EXTERNPROTO`, `DEF`/`USE`
   (shared instances), `IS`, `NULL`, MF values with or without brackets, PROTO interfaces (`field`, `vrmlField`,
-  `hiddenField`, `deprecatedField`, enumerations `{ ... }` over several lines). Syntax errors carry the line number.
+  `hiddenField`, `deprecatedField`, enumerations `{ ... }` over several lines), and saved-simulation `hidden <field> <value>`
+  runtime state entries inside PROTO instances. Syntax errors carry the line number.
 * PROTO resolution: EXTERNPROTO relative to the declaring file, `webots://` and `https://raw.githubusercontent.com/
   cyberbotics/webots/...` URLs mapped to clean-room built-ins, by-name fallback for worlds without EXTERNPROTO lines
   (what Webots does too), cycle guard, per-instance expansion cache. Any other standard PROTO (robots, objects) and the

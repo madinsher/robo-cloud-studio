@@ -56,7 +56,7 @@ const isSpace = (c: string) => c === ' ' || c === '\t' || c === '\n' || c === '\
 export class Lexer {
   pos = 0;
   line = 1;
-  private peeked: Tok | null = null;
+  private buf: Tok[] = [];
   constructor(public src: string, public file: string) {}
 
   private scan(): Tok {
@@ -92,13 +92,15 @@ export class Lexer {
     return { t: 'id', v: w, line: this.line, pos: start, end: j };
   }
   peek(): Tok {
-    if (!this.peeked) this.peeked = this.scan();
-    return this.peeked;
+    if (!this.buf.length) this.buf.push(this.scan());
+    return this.buf[0];
+  }
+  peek2(): Tok {
+    while (this.buf.length < 2) this.buf.push(this.scan());
+    return this.buf[1];
   }
   next(): Tok {
-    const t = this.peek();
-    this.peeked = null;
-    return t;
+    return this.buf.length ? this.buf.shift()! : this.scan();
   }
   expect(t: TokT, v?: string): Tok {
     const k = this.next();
@@ -107,7 +109,7 @@ export class Lexer {
   }
   /** Offset just after the last consumed token. */
   offset(): number {
-    return this.peeked ? this.peeked.pos : this.pos;
+    return this.buf.length ? this.buf[0].pos : this.pos;
   }
 }
 
@@ -180,6 +182,15 @@ export function parseNode(lx: Lexer, base: string, scope: ParseScope): WNode | n
     const f = lx.next();
     if (f.t === '}') break;
     if (f.t !== 'id') throw new WebotsSyntaxError(`expected a field name in ${node.type}, got '${f.v || f.t}'`, lx.file, f.line);
+    // Webots saves runtime state of PROTO hiddenFields as `hidden <fieldName> <value>` inside `.wbt` files.
+    if (f.v === 'hidden') {
+      const t1 = lx.peek();
+      if (t1.t === 'id' && !KEYWORDS.has(t1.v) && lx.peek2().t !== '{') {
+        lx.next();
+        parseValue(lx, base, scope);
+        continue;
+      }
+    }
     node.fields[f.v] = parseValue(lx, base, scope);
   }
   if (def) scope.defs.set(def, node);

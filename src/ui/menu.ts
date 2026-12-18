@@ -242,8 +242,8 @@ export class MenuBar {
   serverInfo(): void {
     const body = h('div', { class: 'help' },
       h('p', null, 'The studio server exposes the RoboDK-compatible API over WebSocket (port 20500) and relays calls to this browser tab.'),
-      h('pre', { class: 'code-preview' }, `cd studio\nnpm run server              # ws://localhost:20500\n# open the studio with ?server=ws://localhost:20500\npython python/examples/hello_studio.py`),
-      h('p', null, 'Python: put studio/python on PYTHONPATH — `from robodk.robolink import *` then works without RoboDK installed. Existing RoboDK scripts run unchanged for the supported API subset (see docs/robodk-compatibility.md).'),
+      h('pre', { class: 'code-preview' }, `npm run server              # ws://localhost:20500\n# open the studio with ?server=ws://localhost:20500\nPYTHONPATH=python python python/examples/hello_studio.py`),
+      h('p', null, 'Python: put python/ on PYTHONPATH — `from robodk.robolink import *` then works without RoboDK installed. Existing RoboDK scripts run unchanged for the supported API subset (see docs/robodk-compatibility.md).'),
       h('p', null, 'The page connects only when asked: open it with ?server=ws://host:port (or ?server=auto), or connect now:'),
       h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onClick: () => { const c = (window as any).connectStudioServer as ((u?: string) => Promise<unknown>) | undefined; c?.().then(() => toast('Connected to the studio server', 'ok')).catch((e: any) => toast(`Studio server not reachable: ${e?.message ?? e}`, 'warn')); } }, `Connect to ws://${location.hostname || 'localhost'}:20500`)));
     dialog('Studio server', [], { body, width: 640 });
@@ -256,7 +256,7 @@ export class MenuBar {
 
   help(): void {
     const body = h('div', { class: 'help' },
-      h('p', null, h('b', null, 'Quick start'), ' — full manual: ', h('a', { href: 'https://vertical-bot-ros.readthedocs.io', target: '_blank' }, 'vertical-bot-ros.readthedocs.io'), '. Load File › Demo stations › Tutorial for the guided example.'),
+      h('p', null, h('b', null, 'Quick start'), ' — full manual: ', h('a', { href: 'https://robo-cloud-studio.readthedocs.io', target: '_blank' }, 'robo-cloud-studio.readthedocs.io'), '. Load File › Demo stations › Tutorial for the guided example.'),
       h('ol', null,
         h('li', null, 'Add > Robot from library, or Add > Robot from online library (Fanuc/ABB/KUKA/Motoman/Stäubli/UR/… with meshes), or drag a URDF + STL files onto the 3D view.'),
         h('li', null, 'Move the robot with the joint sliders or the cartesian jog in Properties; press J / L to teach MoveJ / MoveL into the active program.'),
